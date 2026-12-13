@@ -4,7 +4,7 @@
 #  - idempoten: cek agent terpasang sebelum install, installer di-cache
 #  - token diminta tersembunyi, dikirim lewat --options-file (mode 600) lalu
 #    di-shred, dan dihapus dari log vendor
-#  - TLS selalu diverifikasi (tanpa curl -k / --no-check-certificate)
+#  - TLS selalu diverifikasi (tidak pernah melewati validasi sertifikat)
 #  - kompatibel bash 4.2 (RHEL/CentOS 7)
 
 ACR_WORKDIR=${OPSKIT_WORKDIR:-/var/tmp/opskit}/acronis
