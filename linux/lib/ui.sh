@@ -113,7 +113,7 @@ ui_note() {
   for l in "$@"; do (( ${#l} > w )) && w=${#l}; done
   w=$(( w + 2 ))
   local hline=""
-  for (( i = 0; i < w - ${#title} - 1; i++ )); do hline+=$S_H; done
+  for (( i = 0; i < w - ${#title} - 1; i++ )); do hline+="$S_H"; done
   ui__bar
   printf '%s%s%s  %s %s%s%s%s\n' "$C_GREEN" "$S_SUBMIT" "$C_RESET" "$title" "$C_GRAY" "$hline" "$S_TR" "$C_RESET"
   printf -v pad '%*s' "$(( w + 2 ))" ''
@@ -125,7 +125,7 @@ ui_note() {
   printf -v pad '%*s' "$(( w + 2 ))" ''
   printf '%s%s%s%s%s%s%s\n' "$C_GRAY" "$S_BAR" "$C_RESET" "$pad" "$C_GRAY" "$S_BAR" "$C_RESET"
   hline=""
-  for (( i = 0; i < w + 2; i++ )); do hline+=$S_H; done
+  for (( i = 0; i < w + 2; i++ )); do hline+="$S_H"; done
   printf '%s%s%s%s%s\n' "$C_GRAY" "$S_CONNECT" "$hline" "$S_BR" "$C_RESET"
 }
 

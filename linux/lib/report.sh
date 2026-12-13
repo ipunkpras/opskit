@@ -141,7 +141,7 @@ run_check() {
 ask_manual() {
   local id=$1 section=$2 label=$3 hint=${4:-} ans status note=""
   [[ -n $hint ]] && ui_info "${C_DIM}${hint}${C_RESET}"
-  ui_select ans "$label" done \
+  ui_select ans "$label" "done" \
     "done|Sudah sesuai" \
     "pending|Belum / menyusul" \
     "fail|Tidak sesuai" \
