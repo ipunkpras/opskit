@@ -145,12 +145,44 @@ function Read-OpsKey {
     return $k
 }
 
+# Baca satu baris lewat ReadKey (bukan ReadLine): Backspace, Esc (hapus
+# semua), dan Ctrl+C bekerja walau TreatControlCAsInput aktif.
+# -Mask: tampilkan karakter ini sebagai ganti input. -Initial: isi awal.
+function Read-OpsLine {
+    param([string]$Mask = '', [string]$Initial = '')
+    $sb = New-Object System.Text.StringBuilder
+    if ($Initial) {
+        [void]$sb.Append($Initial)
+        if ($Mask) { [Console]::Write($Mask * $Initial.Length) } else { [Console]::Write($Initial) }
+    }
+    while ($true) {
+        $k = Read-OpsKey
+        if ($k.Key -eq 'Enter') { break }
+        if ($k.Key -eq 'Backspace') {
+            if ($sb.Length -gt 0) { [void]$sb.Remove($sb.Length - 1, 1); [Console]::Write("`b `b") }
+            continue
+        }
+        if ($k.Key -eq 'Escape') {
+            [Console]::Write(("`b" * $sb.Length) + (' ' * $sb.Length) + ("`b" * $sb.Length))
+            [void]$sb.Clear()
+            continue
+        }
+        if ([int]$k.KeyChar -ge 32) {
+            [void]$sb.Append($k.KeyChar)
+            if ($Mask) { [Console]::Write($Mask) } else { [Console]::Write($k.KeyChar) }
+        }
+    }
+    [Console]::WriteLine()
+    return $sb.ToString()
+}
+
 # ------------------------------------------------------------------ Prompt
 # Validator: scriptblock yang menerima nilai sebagai $args[0] dan mengembalikan
 # pesan error (string) bila tidak valid, atau $null bila valid.
 function Read-OpsText {
     param([string]$Message, [string]$Default = '', [string]$Hint = '', [scriptblock]$Validate = $null)
     $err = $null
+    $retry = ''
     while ($true) {
         $top = [Console]::CursorTop
         $color = 'Cyan'; $sym = $S.Active
@@ -166,10 +198,8 @@ function Read-OpsText {
         $top = [Console]::CursorTop - 3
         [Console]::SetCursorPosition(0, $top + 2)
         W ($S.Bar + '  ') $color -NoNewline
-        $val = [Console]::ReadLine()
-        if ($null -eq $val) { Stop-OpsCancel }
-        if ($val.Contains([string][char]3)) { Stop-OpsCancel }
-        $val = $val.Trim()
+        $val = (Read-OpsLine -Initial $retry).Trim()
+        $retry = $val
         if (-not $val) { $val = $Default }
         $err = $null
         if ($Validate) { $err = & $Validate $val }
@@ -196,17 +226,7 @@ function Read-OpsPassword {
         $top = [Console]::CursorTop - 3
         [Console]::SetCursorPosition(0, $top + 2)
         W ($S.Bar + '  ') $color -NoNewline
-        $sb = New-Object System.Text.StringBuilder
-        while ($true) {
-            $k = Read-OpsKey
-            if ($k.Key -eq 'Enter') { break }
-            if ($k.Key -eq 'Backspace') {
-                if ($sb.Length -gt 0) { [void]$sb.Remove($sb.Length - 1, 1); [Console]::Write("`b `b") }
-                continue
-            }
-            if ([int]$k.KeyChar -ge 32) { [void]$sb.Append($k.KeyChar); [Console]::Write($S.Mask) }
-        }
-        $val = $sb.ToString()
+        $val = Read-OpsLine -Mask $S.Mask
         $err = $null
         if ($Validate) { $err = & $Validate $val }
         Clear-OpsLines $top 4
