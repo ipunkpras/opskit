@@ -1,0 +1,6 @@
+# konfigurasi situs berisi detail internal — jangan di-commit
+config/site.conf
+# hasil lokal
+opskit-reports/
+*.tar.gz
+*.zip

@@ -1,0 +1,64 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ShellCheck
+        run: |
+          shellcheck --version
+          shellcheck -x -s bash --severity=warning -e SC1090,SC1091,SC2034,SC2154 \
+            linux/opskit linux/lib/*.sh linux/modules/*.sh tests/smoke.sh
+
+      - name: Larang bypass TLS & rahasia di argumen
+        run: |
+          if grep -rnE -- '(curl[^#]* -k( |$))|--insecure|--no-check-certificate|StrictHostKeyChecking=(no|accept-new)|ServerCertificateValidationCallback|SkipCertificateCheck' linux windows; then
+            echo "::error::Pola bypass TLS ditemukan"; exit 1
+          fi
+
+      - name: Smoke test (bash terbaru)
+        run: bash tests/smoke.sh
+
+      - name: Sintaks & smoke test di bash 4.2 (RHEL/CentOS 7)
+        run: |
+          docker run --rm -v "$PWD":/w -w /w bash:4.2 bash -c '
+            apk add --no-cache coreutils sed grep tar gawk >/dev/null
+            bash --version | head -n1
+            for f in linux/opskit linux/lib/*.sh linux/modules/*.sh; do bash -n "$f" || exit 1; done
+            bash tests/smoke.sh'
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Parse & ASCII check (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $bad = 0
+          Get-ChildItem -Recurse windows, tests -Filter *.ps1 | ForEach-Object {
+            $t = $null; $e = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$t, [ref]$e)
+            foreach ($x in $e) { Write-Host "::error file=$($_.Name),line=$($x.Extent.StartLineNumber)::$($x.Message)"; $bad++ }
+            $bytes = [IO.File]::ReadAllBytes($_.FullName)
+            if ($bytes | Where-Object { $_ -gt 127 }) { Write-Host "::error file=$($_.Name)::File .ps1 harus ASCII (PowerShell 5.1 tanpa BOM)"; $bad++ }
+          }
+          if ($bad) { exit 1 }
+
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+          $r = Invoke-ScriptAnalyzer -Path windows -Recurse -Severity Error
+          $r | Format-Table -AutoSize
+          if ($r) { exit 1 }
+
+      - name: Smoke test (Windows PowerShell 5.1)
+        shell: powershell
+        run: .\tests\smoke.ps1

@@ -1,0 +1,31 @@
+# opskit — konfigurasi situs.
+# Salin menjadi site.conf (file itu diabaikan git; JANGAN di-commit):
+#   Linux  : cp config/site.conf.example config/site.conf
+#   Windows: Copy-Item config\site.conf.example config\site.conf
+# Atau simpan di /etc/opskit/site.conf / %ProgramData%\opskit\site.conf,
+# atau tunjuk dengan OPSKIT_CONFIG=/path/site.conf.
+# Nilai yang kosong akan ditanyakan saat runtime (dan bisa disimpan).
+# Format: KEY="nilai". Jangan menaruh password/token/community di sini.
+
+# IP publik PRTG yang boleh melakukan SNMP polling (pisah koma).
+PRTG_IPS=""
+
+# Regex naming convention hostname VM (dicek di Operations Checklist DOC-01).
+# Contoh: "^[a-z]{3}-[a-z0-9]+-(prd|dev|stg)-[0-9]{2}$"
+VM_NAME_REGEX=""
+
+# Target uji koneksi. Kosong = gateway VM (lokal) / 8.8.8.8 (internet).
+PING_LOCAL_TARGET=""
+PING_INTERNET_TARGET=""
+
+# SNMP
+SNMP_V3_USER=""
+SNMP_SYSLOCATION=""
+SNMP_SYSCONTACT=""
+
+# Acronis: base URL direktori download portal (berisi folder versi x.y.z/).
+ACRONIS_DOWNLOAD_BASE=""
+# Override registration server (--rain / --reg-address). Kosong = bawaan installer.
+ACRONIS_REG_ADDRESS=""
+# CA bundle tambahan bila portal memakai sertifikat CA internal (Linux, curl --cacert).
+ACRONIS_CA_BUNDLE=""
